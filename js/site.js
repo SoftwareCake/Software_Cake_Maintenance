@@ -63,3 +63,62 @@ function viewPass() {
         x.type = "password";
     }
 }
+
+(function () {
+    // Paste your deployed Apps Script Web App URL here:
+    var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwvFtjcagH_ho3k2tWsbMSBmwauaXFR1wXnzgc7jKBcktjE3g1iesQX5CB4QicZlRL5/exec';
+
+    var dialog = document.getElementById('betaDialog');
+    var form = document.getElementById('betaForm');
+    var btn = form.querySelector('.beta-submit');
+    var msg = form.querySelector('.msg');
+
+    function show(text, ok) {
+        msg.textContent = text;
+        msg.className = 'msg ' + (ok ? 'ok' : 'err');
+    }
+
+    // Open from any link/button with data-beta-open
+    document.addEventListener('click', function (e) {
+        var opener = e.target.closest('[data-beta-open]');
+        if (opener) {
+            e.preventDefault();
+            msg.className = 'msg';
+            dialog.showModal();
+        }
+    });
+
+    // Close: X button, Escape (built in), or click on the backdrop
+    dialog.querySelector('.beta-close').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) {
+        if (e.target === dialog) dialog.close();
+    });
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        msg.className = 'msg';
+
+        var name = form.name.value.trim();
+        var email = form.email.value.trim();
+        if (!name) return show('Please enter your name.', false);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Please enter a valid email.', false);
+
+        btn.disabled = true;
+        try {
+            // no-cors: Apps Script sends no CORS headers, so the response is opaque.
+            // A resolved fetch means the request went out.
+            await fetch(WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: new URLSearchParams(new FormData(form))
+            });
+            form.reset();
+            show("Thanks, you're on the list! We'll email you when the beta opens.", true);
+            setTimeout(function () { if (dialog.open) dialog.close(); }, 2500);
+        } catch (err) {
+            show('Something went wrong. Please try again.', false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+})();
